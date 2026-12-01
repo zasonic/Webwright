@@ -1,0 +1,39 @@
+# Finance tools modifier — advertises financial-data CLIs to the agent.
+#
+# Stack on top of a base + model config:
+#
+#   webwright -c base.yaml -c model_claude.yaml -c finance_tools.yaml \
+#     -t "Report AAPL's latest close and the TradingAgents decision for it"
+#
+# Requirements (outside this repo, per its minimal-deps ethos — these are
+# invoked as subprocesses, never imported):
+#   - `tradingagents` CLI on PATH (pip install tradingagents from source)
+#     with an LLM API key exported, for the multi-agent analysis command.
+#   - An OpenBB Platform REST API reachable at $OPENBB_API_URL
+#     (default http://127.0.0.1:6900; start one with `openbb-api` or
+#     `python -m openbb_core.api.rest_api`), for market data queries.
+
+agent:
+  extra_system_instructions: |
+    ## Finance CLIs
+
+    The following finance tools are available as shell commands. Prefer them
+    over scraping finance websites — they are faster and more reliable.
+
+    - Market data via the OpenBB Platform REST API (base URL in
+      `$OPENBB_API_URL`, defaulting to `http://127.0.0.1:6900`). All
+      endpoints return JSON shaped as `{"results": [...]}`. Examples:
+        curl -s "${OPENBB_API_URL:-http://127.0.0.1:6900}/api/v1/equity/price/historical?symbol=AAPL&start_date=2026-06-01&provider=yfinance"
+        curl -s "${OPENBB_API_URL:-http://127.0.0.1:6900}/api/v1/news/company?symbol=AAPL&provider=yfinance"
+        curl -s "${OPENBB_API_URL:-http://127.0.0.1:6900}/api/v1/equity/fundamental/balance?symbol=AAPL&provider=yfinance"
+
+    - Multi-agent LLM trading analysis (slow — minutes; only when the task
+      explicitly asks for a trading decision or analyst-style report):
+        tradingagents analyze --ticker AAPL --date 2026-07-08 --json
+      Prints a JSON object with `decision` (BUY/HOLD/SELL) and the full
+      analyst reports. Past runs are listed with:
+        curl -s "${OPENBB_API_URL:-http://127.0.0.1:6900}/api/v1/tradingagents/runs"
+
+    Only invoke these commands when the task involves financial data; they
+    are unavailable if the host has not installed them (a missing command is
+    a normal observation — fall back to browser research).

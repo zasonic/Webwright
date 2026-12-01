@@ -206,6 +206,24 @@ python -m webwright.run.cli \
 | `--task-id` | Output subfolder name. |
 | `-o` | Output directory. |
 
+### 💹 Finance tools overlay
+
+Stack [`finance_tools.yaml`](src/webwright/config/finance_tools.yaml) to let the
+agent query financial data alongside its browser work — an OpenBB Platform
+REST API (`$OPENBB_API_URL`, default `http://127.0.0.1:6900`) for market
+data, and the `tradingagents` CLI for multi-agent LLM trading analysis. Both
+are invoked as shell commands (nothing new is imported into Webwright) and
+must be installed/running on the host:
+
+```bash
+webwright -c base.yaml -c model_claude.yaml -c finance_tools.yaml \
+  -t "Report AAPL's latest close and any major news this week"
+```
+
+The overlay uses the generic `agent.extra_system_instructions` config key,
+which appends to the system prompt without redefining it — useful for
+advertising any host-specific CLI to the agent.
+
 ---
 
 ## 🔌 Use as a Plugin

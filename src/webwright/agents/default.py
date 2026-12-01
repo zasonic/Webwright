@@ -32,6 +32,10 @@ Put the entire summary in the `thought` field (or equivalent text field) and lea
 class AgentConfig(BaseModel):
     system_template: str
     instance_template: str
+    # Optional extra block appended to the rendered system template. Lets a
+    # config overlay (e.g. finance_tools.yaml) advertise additional CLIs to
+    # the agent without redefining the whole system_template.
+    extra_system_instructions: str = ""
     step_limit: int = 15
     debug_log: bool = True
     attach_instance_template_after_observation: bool = False
@@ -343,8 +347,11 @@ class DefaultAgent:
         self.messages = []
         self.n_calls = 0
         self.n_format_errors = 0
+        system_content = self._render_template(self.config.system_template)
+        if self.config.extra_system_instructions:
+            system_content += "\n\n" + self._render_template(self.config.extra_system_instructions)
         self.add_messages(
-            self.model.format_message(role="system", content=self._render_template(self.config.system_template)),
+            self.model.format_message(role="system", content=system_content),
             self.model.format_message(role="user", content=self._render_template(self.config.instance_template)),
         )
         if self.extra_template_vars.get("explore_history"):
